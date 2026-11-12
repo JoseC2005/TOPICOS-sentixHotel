@@ -140,3 +140,22 @@ class RuntimeConfigResponse(BaseModel):
     max_df: float
     sublinear_tf: bool
     random_state: int
+
+
+class ThresholdUpdateRequest(BaseModel):
+    """Solicitud para cambiar el umbral de decisión en tiempo de ejecución."""
+
+    new_threshold: float = Field(
+        ...,
+        description="Nuevo umbral de decisión para clasificar como Positivo (0.0 a 1.0)",
+        ge=0.0,
+        le=1.0,
+        examples=[0.5, 0.7, 0.3],
+    )
+
+
+class ThresholdResponse(BaseModel):
+    """Respuesta confirmando el nuevo umbral de decisión."""
+
+    decision_threshold: float = Field(..., description="Umbral de decisión vigente")
+    message: str = Field(..., description="Mensaje de confirmación")

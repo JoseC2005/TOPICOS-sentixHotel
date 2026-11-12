@@ -44,12 +44,15 @@ from api.schemas import (
     NlpStepsResponse,
     HealthResponse,
     RuntimeConfigResponse,
+    ThresholdUpdateRequest,
+    ThresholdResponse,
 )
 
 # Estado global de la aplicación (artefactos cargados en memoria)
 app_state: Dict[str, Any] = {
     "pipeline": None,
     "metrics_report": None,
+    "decision_threshold": DEFAULT_DECISION_THRESHOLD,
 }
 
 # El nombre del código 422 cambió en versiones recientes de Starlette; se usa el entero
@@ -120,7 +123,7 @@ async def get_runtime_config():
     return RuntimeConfigResponse(
         model_name=metrics_report.get("model_name", "LogisticRegression_Tfidf"),
         model_version=API_VERSION,
-        decision_threshold=DEFAULT_DECISION_THRESHOLD,
+        decision_threshold=app_state.get("decision_threshold", DEFAULT_DECISION_THRESHOLD),
         min_word_count=MIN_WORD_COUNT,
         max_text_length=MAX_TEXT_LENGTH,
         use_lemmatization=USE_LEMMATIZATION,
@@ -134,6 +137,22 @@ async def get_runtime_config():
         max_df=MAX_DF,
         sublinear_tf=SUBLINEAR_TF,
         random_state=RANDOM_STATE,
+    )
+
+
+@app.put("/api/config/threshold", response_model=ThresholdResponse, tags=["Configuración"])
+async def update_decision_threshold(request: ThresholdUpdateRequest):
+    """
+    Cambia el umbral de decisión en tiempo de ejecución.
+
+    Permite ajustar la sensibilidad del clasificador sin reiniciar el servicio:
+    un umbral más alto exige más confianza para etiquetar como Positivo;
+    uno más bajo clasifica más reseñas como Positivas.
+    """
+    app_state["decision_threshold"] = float(request.new_threshold)
+    return ThresholdResponse(
+        decision_threshold=app_state["decision_threshold"],
+        message=f"Umbral de decisión actualizado a {app_state.get('decision_threshold', DEFAULT_DECISION_THRESHOLD):.2f}",
     )
 
 
@@ -158,8 +177,8 @@ async def predict_sentiment(request: PredictionRequest):
         prob_neg = float(probabilities[0])
         prob_pos = float(probabilities[1])
 
-        # Asignación de clase según umbral
-        predicted_class = 1 if prob_pos >= DEFAULT_DECISION_THRESHOLD else 0
+        # Asignación de clase según umbral dinámico
+        predicted_class = 1 if prob_pos >= app_state.get("decision_threshold", DEFAULT_DECISION_THRESHOLD) else 0
         sentiment_label = "Positivo" if predicted_class == 1 else "Negativo"
         confidence = prob_pos if predicted_class == 1 else prob_neg
 
@@ -224,7 +243,7 @@ async def predict_batch(request: BatchPredictionRequest):
         for idx, (text_item, probs) in enumerate(zip(valid_texts, probabilities)):
             prob_neg = float(probs[0])
             prob_pos = float(probs[1])
-            is_pos = prob_pos >= DEFAULT_DECISION_THRESHOLD
+            is_pos = prob_pos >= app_state.get("decision_threshold", DEFAULT_DECISION_THRESHOLD)
             if is_pos:
                 positive_count += 1
 

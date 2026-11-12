@@ -1,14 +1,14 @@
-import React from 'react';
+﻿import React from 'react';
 import { CheckCircle2, AlertTriangle, Scale, Target, Activity } from 'lucide-react';
 
-export default function SentimentResult({ result, config }) {
+export default function SentimentResult({ result, config, decisionThreshold, updateDecisionThreshold }) {
   if (!result) {
     return (
       <div className="bg-slate-900 border border-slate-800 h-full p-6 rounded-2xl shadow-xl flex flex-col justify-center items-center text-center py-12 text-slate-500 space-y-3">
         <Scale className="w-10 h-10 opacity-30 text-slate-400" />
-        <h3 className="text-sm font-semibold text-slate-300">En espera de reseña</h3>
+        <h3 className="text-sm font-semibold text-slate-300">En espera de reseÃ±a</h3>
         <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
-          Ingresa un texto en el panel y selecciona "Analizar Sentimiento" para visualizar la estimación probabilística.
+          Ingresa un texto en el panel y selecciona "Analizar Sentimiento" para visualizar la estimaciÃ³n probabilÃ­stica.
         </p>
       </div>
     );
@@ -19,7 +19,7 @@ export default function SentimentResult({ result, config }) {
   const pNeg = (result.probability_negative * 100).toFixed(1);
   const confidence = (result.confidence * 100).toFixed(1);
   const modelName = config?.model_name || 'LogisticRegression_Tfidf';
-  const decisionThreshold = config?.decision_threshold ?? 0.5;
+  const currentThreshold = decisionThreshold ?? config?.decision_threshold ?? 0.5;
 
   return (
     <div className="bg-slate-900 border border-slate-800 h-full p-6 rounded-2xl shadow-xl flex flex-col justify-between space-y-4">
@@ -27,7 +27,7 @@ export default function SentimentResult({ result, config }) {
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Target className="w-4 h-4 text-indigo-400" />
-            <span>Resultado de Clasificación</span>
+            <span>Resultado de ClasificaciÃ³n</span>
           </h3>
           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
             v{result.model_version}
@@ -95,17 +95,18 @@ export default function SentimentResult({ result, config }) {
         </div>
       </div>
 
-      {/* Nota técnica de inferencia */}
+      {/* Nota tÃ©cnica de inferencia */}
       <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800/80">
         <span className="flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-indigo-400" />
           Modelo: <strong className="text-slate-300 font-medium">{modelName}</strong>
         </span>
         <span>
-          Umbral de decisión:{' '}
-          <strong className="text-slate-300 font-mono">{decisionThreshold.toFixed(2)}</strong>
+          Umbral de decisiÃ³n:{' '}
+          <strong className="text-slate-300 font-mono">{currentThreshold.toFixed(2)}</strong>
         </span>
       </div>
     </div>
   );
 }
+

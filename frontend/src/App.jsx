@@ -15,6 +15,7 @@ export default function App() {
   const [nlpSteps, setNlpSteps] = useState(null);
   const [loading, setLoading] = useState(false);
   const [runtimeConfig, setRuntimeConfig] = useState(null);
+  const [decisionThreshold, setDecisionThreshold] = useState(null);
 
   // La configuración efectiva (umbral, n-gramas, negaciones, límites) se solicita al
   // backend para no duplicar en la interfaz los valores definidos en src/config.py.
@@ -26,7 +27,10 @@ export default function App() {
         const response = await fetch('/api/config');
         if (!response.ok) return;
         const data = await response.json();
-        if (isMounted) setRuntimeConfig(data);
+        if (isMounted) {
+          setRuntimeConfig(data);
+          setDecisionThreshold(data.decision_threshold);
+        }
       } catch (error) {
         // Sin configuración remota los componentes mantienen sus valores por defecto
       }
@@ -37,6 +41,30 @@ export default function App() {
       isMounted = false;
     };
   }, []);
+
+  // Permite cambiar el umbral de decisión en tiempo de ejecución sin reiniciar el
+  // backend. Útil en defensa para mostrar cómo varían las predicciones al ajustar
+  // la sensibilidad del clasificador.
+  async function updateDecisionThreshold(newThreshold) {
+    try {
+      const response = await fetch('/api/config/threshold', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_threshold: newThreshold }),
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setDecisionThreshold(data.decision_threshold);
+      return data;
+    } catch (error) {
+      handleShowFeedback({
+        type: 'error',
+        title: 'Error al actualizar umbral',
+        message: 'No se pudo actualizar el umbral de decisión en el servidor.',
+        details: error.message,
+      });
+    }
+  }
 
   // Estado del modal de feedback unificado
   const [feedbackModal, setFeedbackModal] = useState({
@@ -191,7 +219,12 @@ export default function App() {
                 />
               </div>
               <div className="lg:col-span-5 h-full">
-                <SentimentResult result={predictResult} config={runtimeConfig} />
+                <SentimentResult
+                  result={predictResult}
+                  config={runtimeConfig}
+                  decisionThreshold={decisionThreshold}
+                  updateDecisionThreshold={updateDecisionThreshold}
+                />
               </div>
             </div>
 
@@ -239,7 +272,12 @@ export default function App() {
 
         {/* Vista 3: Métricas del Modelo */}
         {activeTab === 'metrics' && (
-          <MetricsDashboard onShowFeedback={handleShowFeedback} config={runtimeConfig} />
+          <MetricsDashboard
+            onShowFeedback={handleShowFeedback}
+            config={runtimeConfig}
+            decisionThreshold={decisionThreshold}
+            updateDecisionThreshold={updateDecisionThreshold}
+          />
         )}
 
         {/* Vista 4: Análisis por Lote CSV */}
