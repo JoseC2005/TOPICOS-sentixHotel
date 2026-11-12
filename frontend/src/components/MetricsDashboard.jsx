@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart3, AlertOctagon, CheckCircle2, TrendingUp, Info, RefreshCw, Search } from 'lucide-react';
 
-export default function MetricsDashboard({ onShowFeedback, config }) {
+export default function MetricsDashboard({ onShowFeedback, config, decisionThreshold, updateDecisionThreshold }) {
   const [metricsData, setMetricsData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -70,6 +70,7 @@ export default function MetricsDashboard({ onShowFeedback, config }) {
   const maxFeatures = config?.max_features ?? 5000;
   const randomState = config?.random_state ?? 42;
   const activeMorphology = config?.active_morphology || 'lemmatization';
+  const currentThreshold = decisionThreshold ?? config?.decision_threshold ?? 0.5;
 
   return (
     <div className="space-y-6">
@@ -223,6 +224,7 @@ export default function MetricsDashboard({ onShowFeedback, config }) {
               <li>Características máximas: {maxFeatures.toLocaleString('es-ES')}</li>
               <li>Semilla: RANDOM_STATE = {randomState}</li>
               <li>Morfología activa: {activeMorphology}</li>
+              <li>Umbral de decisión: {currentThreshold.toFixed(2)}</li>
             </ul>
           </div>
         </div>
