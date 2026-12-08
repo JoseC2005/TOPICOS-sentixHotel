@@ -5,11 +5,14 @@ import SentimentResult from './components/SentimentResult';
 import NlpPipelineView from './components/NlpPipelineView';
 import MetricsDashboard from './components/MetricsDashboard';
 import BatchAnalysis from './components/BatchAnalysis';
+import AgentConsole from './components/AgentConsole';
 import FeedbackModal from './components/FeedbackModal';
-import { MessageSquare, Layers, BarChart3, UploadCloud } from 'lucide-react';
+import { MessageSquare, Layers, BarChart3, UploadCloud, Bot } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('live'); // 'live', 'pipeline', 'metrics', 'batch'
+  // El agente es la entrada principal del proyecto final; las demás pestañas
+  // conservan la funcionalidad del primer parcial.
+  const [activeTab, setActiveTab] = useState('agent'); // 'agent', 'live', 'pipeline', 'metrics', 'batch'
   const [reviewText, setReviewText] = useState('');
   const [predictResult, setPredictResult] = useState(null);
   const [nlpSteps, setNlpSteps] = useState(null);
@@ -151,6 +154,19 @@ export default function App() {
         <div className="flex border-b border-slate-800 space-x-1 sm:space-x-2 overflow-x-auto pb-1 text-xs font-medium">
           <button
             type="button"
+            onClick={() => setActiveTab('agent')}
+            className={`px-4 py-2.5 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'agent'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+            }`}
+          >
+            <Bot className="w-4 h-4" />
+            <span>Agente IA</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('live')}
             className={`px-4 py-2.5 rounded-xl transition flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'live'
@@ -204,6 +220,9 @@ export default function App() {
             <span>Análisis por Lote CSV</span>
           </button>
         </div>
+
+        {/* Vista 0: Agente de IA (proyecto final) */}
+        {activeTab === 'agent' && <AgentConsole onShowFeedback={handleShowFeedback} />}
 
         {/* Vista 1: Clasificador en Vivo */}
         {activeTab === 'live' && (

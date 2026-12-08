@@ -10,6 +10,7 @@ Proyecto Integrador para la materia **Tópicos y Programación Avanzada** (Prime
 En cumplimiento con los entregables obligatorios establecidos en la Sección 7 de la guía del proyecto:
 
 * **Informe Técnico Oficial:** [`docs/informe_tecnico.md`](docs/informe_tecnico.md) (Problema, dataset, decisiones de PLN, comparativa empírica de modelos y arquitectura).
+* **Informe Técnico del Agente de IA:** [`docs/informe_agente.md`](docs/informe_agente.md) (Caso de uso, diagrama de flujo, patrones agénticos, límites, matriz de pruebas y declaración de uso de asistentes de IA).
 * **Diapositivas de la Exposición:** [`docs/diapositivas_presentacion.html`](docs/diapositivas_presentacion.html) (Presentación interactiva de 10 minutos con métricas, gráficos y temporizador, ejecutable en cualquier navegador).
 * **Registro de Aportes y Commits:** [`CONTRIBUCIONES.md`](CONTRIBUCIONES.md) (Trazabilidad comprobable de tareas y commits por integrante).
 * **Notebook de EDA y Experimentos:** [`notebooks/01_eda_exploratorio.ipynb`](notebooks/01_eda_exploratorio.ipynb) (Ejecutado con outputs y distribuciones visuales).
@@ -78,7 +79,7 @@ docker compose up --build
 El proyecto cuenta con scripts reproducibles de un solo comando:
 
 ```bash
-# 1. Ejecutar las 26 pruebas automatizadas de API, PLN y modelos
+# 1. Ejecutar las 34 pruebas automatizadas de API, PLN, modelos y agente
 python -m pytest tests/
 
 # 2. Auditar coherencia entre el artefacto serializado, config y métricas
@@ -107,27 +108,70 @@ python -m src.models.benchmark
 
 ---
 
-## 6. Estructura del Repositorio
+## 6. Agente de IA (Proyecto Final)
+
+El agente de reputación hotelera reutiliza el clasificador del primer parcial como herramienta y decide con un modelo de lenguaje la ruta, la operación permitida y la respuesta final.
+
+| Patrón | Dónde interviene |
+| :--- | :--- |
+| **7 · Router y especialistas** | `src/agent/router.py` clasifica la intención y valida la confianza; `AgentRunner._dispatch()` deriva al especialista. |
+| **1 · Tool use** | `src/agent/tools.py` valida nombre y argumentos antes de ejecutar el servicio real (`/api/predict`, `/api/predict-batch`, `/api/config`, `/api/metrics`). |
+| **4 · Prompt chaining** | `src/agent/chains.py` encadena la formulación de la consulta con la redacción final a partir del resultado real de la herramienta. |
+
+**Configuración del modelo de lenguaje.** Cualquier proveedor compatible con `/chat/completions` (OpenAI, Groq, OpenRouter, Ollama, LM Studio):
+
+```bash
+Copy-Item .env.example .env
+# Editar .env y definir SENTIX_LLM_API_KEY (y opcionalmente SENTIX_LLM_MODEL / SENTIX_LLM_BASE_URL)
+```
+
+**Ejecución por consola** (imprime ruta, patrones, herramientas, traza y `run_id`):
+
+```bash
+python -m src.agent.cli
+```
+
+**Endpoints del agente:**
+
+| Método | Endpoint | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/api/agent/info` | Patrones, herramientas, límites vigentes y documentos indexados. |
+| `POST` | `/api/agent/chat` | Solicitud en lenguaje natural: devuelve respuesta, ruta, herramientas, citas y traza. |
+| `GET` | `/api/agent/trace/{run_id}` | Registro completo de una ejecución. |
+| `GET` | `/api/agent/runs` | Últimas ejecuciones conservadas en memoria. |
+
+**Límites y registro.** Máximo de 4 llamadas al modelo y 3 herramientas por solicitud, 10 reseñas por lote, validación de longitud y palabras, y traza persistida en `logs/agent_runs.jsonl` (una línea JSON por corrida).
+
+---
+
+## 7. Estructura del Repositorio
 
 ```text
 proyecto1/
 ├── api/                     # Backend REST en FastAPI y esquemas Pydantic
+│   ├── main.py              # API del primer parcial (/predict, /predict-batch, /nlp-steps...)
+│   └── agent_routes.py      # Endpoints del agente (/api/agent/chat, /info, /trace, /runs)
 ├── data/
 │   ├── raw/                 # Dataset crudo (hotel_reviews_es.csv)
 │   └── processed/           # Particiones train/test estratificadas
 ├── docs/                    # Documentación oficial para la presentación
 │   ├── informe_tecnico.md   # Informe técnico breve solicitado por el docente
+│   ├── informe_agente.md    # Informe técnico del agente de IA (proyecto final)
+│   ├── knowledge/           # Base documental; manual_hotelero/ alimenta al agente
 │   └── diapositivas_presentacion.html # Diapositivas interactivas (10 min)
+├── logs/                    # Registro de ejecuciones del agente (agent_runs.jsonl)
 ├── models/                  # Artefactos serializados (.joblib y métricas JSON)
 ├── notebooks/               # Jupyter Notebook de EDA ejecutado con outputs
 ├── src/
 │   ├── config.py            # Configuración centralizada e hiperparámetros
 │   ├── nlp/                 # Normalización, tokenización, stopwords y pipeline
-│   └── models/              # Modelado, tuning CV, evaluación y benchmark
-├── tests/                   # 26 pruebas unitarias y de integración (Pytest)
+│   ├── models/              # Modelado, tuning CV, evaluación y benchmark
+│   └── agent/               # Agente de IA: router, herramientas, cadenas y traza
+├── tests/                   # 34 pruebas unitarias y de integración (Pytest)
 ├── frontend/                # Interfaz de usuario en React + Vite + Tailwind CSS
 ├── Dockerfile               # Contenedorización multi-etapa
 ├── docker-compose.yml       # Orquestación de contenedores
+├── .env.example             # Plantilla de configuración del modelo de lenguaje
 ├── CONTRIBUCIONES.md        # Trazabilidad de aportes por integrante
 ├── requirements.txt         # Dependencias principales del proyecto
 ├── requirements.lock.txt    # Fijación exacta de dependencias transitivas

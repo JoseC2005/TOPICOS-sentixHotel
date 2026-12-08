@@ -23,6 +23,9 @@ uvicorn[standard]==0.54.0
 pydantic==2.14.2
 requests==2.34.2
 
+# Configuración del agente de IA (lectura opcional del archivo .env)
+python-dotenv==1.2.4
+
 # Pruebas Automatizadas
 pytest==9.2.0
 httpx==0.28.1

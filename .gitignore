@@ -48,6 +48,10 @@ Thumbs.db
 # Archivos de depuración y temporales
 *.log
 
+# Configuración local del agente de IA y registro de ejecuciones
+.env
+logs/
+
 # Guías internas y notas de apoyo para la defensa
 docs/guia_defensa_y_modificaciones_en_vivo.md
 docs/outputs/

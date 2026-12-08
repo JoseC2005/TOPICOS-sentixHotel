@@ -34,6 +34,7 @@ from src.config import (
     RANDOM_STATE,
 )
 from src.nlp.morphology import is_spacy_model_available
+from api.agent_routes import router as agent_router
 from api.schemas import (
     PredictionRequest,
     PredictionResponse,
@@ -310,6 +311,11 @@ async def get_metrics():
             detail="No se encontró el reporte de métricas. Ejecute el entrenamiento para generarlo.",
         )
     return report
+
+
+# Rutas del agente de IA. Se registran antes del montaje de archivos estáticos para
+# que /api/agent/* no quede capturado por el comodín del frontend compilado.
+app.include_router(agent_router)
 
 
 # Servir Frontend interactivo como archivos estáticos en la raíz
